@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Award, BookOpen, Clock3, GraduationCap, MessageCircle, Phone, Send, ShieldCheck, Star, Trophy } from 'lucide-react'
-import { coaches } from '../data/coaches'
+import { ArrowLeft, ArrowRight, Award, BookOpen, Clock3, GraduationCap, ShieldCheck, Star, Trophy } from 'lucide-react'
 import PackageCard from '../components/PackageCard'
+import { getCoachBySlug } from '../services/coachService'
 import { formatPrice } from '../utils/formatPrice'
 
 function ProfileSection({ eyebrow, title, children, className = '' }) {
@@ -17,7 +18,7 @@ function ProfileSection({ eyebrow, title, children, className = '' }) {
 function CoachProfile({ coach }) {
   const packages = coach.packages ?? []
   const reviews = coach.reviews ?? []
-  const achievements = coach.achievements ?? []
+  const achievements = coach.isApproved ? coach.achievements ?? [] : []
 
   return (
     <main className="profile-page">
@@ -25,28 +26,29 @@ function CoachProfile({ coach }) {
         <Link className="back-link" to="/coaches"><ArrowLeft size={16} /> Վերադառնալ մարզիչներին</Link>
         <section className="profile-hero">
           <div className="profile-photo-wrap">
-            <img src={coach.photo} alt={`${coach.name}՝ շախմատի մարզիչ`} fetchPriority="high" />
-            {coach.title && <span className="profile-photo-tag"><Award size={14} /> {coach.title}</span>}
+            {coach.photo && <img src={coach.photo} alt={`${coach.name}՝ շախմատի մարզիչ`} fetchPriority="high" />}
+            {!coach.photo && <span className="profile-photo-placeholder" aria-hidden="true">♞</span>}
+            {coach.isApproved && coach.title && <span className="profile-photo-tag"><Award size={14} /> {coach.title}</span>}
           </div>
           <div className="profile-head-content">
-            <span className="eyebrow">ՇԱԽՄԱՏԻ ՄԱՐԶՉԻ ՑՈՒՑԱԴՐԱԿԱՆ ՊՐՈՖԻԼ</span>
+            <span className="eyebrow">ՇԱԽՄԱՏԻ ՄԱՐԶՉԻ ՊՐՈՖԻԼ</span>
             <h1>{coach.name}</h1>
             <p className="profile-specialty">{coach.specialization}</p>
             <div className="profile-facts">
-              {coach.fideRating != null && <span><Trophy size={16} /><strong>{coach.fideRating}</strong> ՖԻԴԵ վարկանիշ</span>}
+              {coach.isApproved && coach.fideRating != null && <span><Trophy size={16} /><strong>{coach.fideRating}</strong> ՖԻԴԵ վարկանիշ</span>}
               {coach.experience != null && <span><Clock3 size={16} /><strong>{coach.experience} տարի</strong> փորձ</span>}
-              <span><Star size={16} /><strong>{reviews.length}</strong> կարծիքի օրինակ</span>
             </div>
             <div className="coach-tags profile-tags">
               {(coach.languages ?? []).map((language) => <span key={language}>{language}</span>)}
               {(coach.formats ?? []).map((format) => <span key={format}>{format}</span>)}
             </div>
             <div className="profile-actions">
-              <Link className="button button-gold" to="/#contact"><Phone size={16} /> Ուղարկել հարցում</Link>
-              <span className="profile-location">{coach.location}, Հայաստան</span>
+              <Link className="button button-gold" to={`/?coach=${encodeURIComponent(coach.slug)}#contact`}>Ուղարկել հարցում</Link>
+              <span className="profile-location">{coach.location || 'Հայաստան'}</span>
             </div>
           </div>
         </section>
+        {!coach.isApproved && <p className="form-note" role="status">Այս պրոֆիլը դեռ սպասում է հարթակի հաստատմանը և հանրությանը տեսանելի չէ։</p>}
 
         <div className="profile-columns">
           <div className="profile-main-column">
@@ -60,44 +62,41 @@ function CoachProfile({ coach }) {
             </ProfileSection>
 
             {achievements.length > 0 && (
-              <ProfileSection eyebrow="ՁԵՌՔԲԵՐՈՒՄՆԵՐԻ ՕՐԻՆԱԿՆԵՐ" title="Նվաճումներ">
+              <ProfileSection eyebrow="ՍՏՈՒԳՎԱԾ ՁԵՌՔԲԵՐՈՒՄՆԵՐ" title="Նվաճումներ">
                 <ul className="achievement-list">{achievements.map((achievement) => <li key={achievement}><span><Award size={16} /></span>{achievement}</li>)}</ul>
               </ProfileSection>
             )}
 
             <ProfileSection eyebrow="ԸՆՏՐԻՐ ՔՈ ԾՐԱԳԻՐԸ" title="Ուսուցման փաթեթներ">
               {packages.length > 0
-                ? <div className="profile-packages">{packages.map((pack, index) => <PackageCard key={pack.name} coach={coach} pack={pack} featured={packages.length > 1 && index === 1} />)}</div>
-                : <p className="profile-biography">Այս ցուցադրական պրոֆիլում փաթեթների օրինակներ դեռ չկան։</p>}
+                ? <div className="profile-packages">{packages.map((pack) => <PackageCard key={pack.id} coach={coach} pack={pack} />)}</div>
+                : <p className="profile-biography">Ակտիվ ուսուցման փաթեթներ դեռ չեն հրապարակվել։</p>}
             </ProfileSection>
 
-            <ProfileSection eyebrow="ԱՇԱԿԵՐՏՆԵՐԻ ԿԱՐԾԻՔՆԵՐԻ ՕՐԻՆԱԿՆԵՐ" title="Կարծիքներ">
+            <ProfileSection eyebrow="ԱՇԱԿԵՐՏՆԵՐԻ ԿԱՐԾԻՔՆԵՐ" title="Կարծիքներ">
               {reviews.length > 0
                 ? <div className="reviews-list">{reviews.map((review) => (
                   <article className="review-card" key={review.name}>
-                    <div className="review-stars" aria-label={`${review.rating} աստղ՝ ցուցադրական գնահատական`}>
+                    <div className="review-stars" aria-label={`${review.rating} աստղ`}>
                       {Array.from({ length: review.rating }, (_, index) => <Star key={index} size={14} fill="currentColor" />)}
                     </div>
                     <p>«{review.text}»</p>
                     <strong>{review.name}</strong>
                   </article>
                 ))}</div>
-                : <p className="profile-biography">Այս ցուցադրական պրոֆիլում կարծիքների օրինակներ դեռ չկան։</p>}
+                : <p className="profile-biography">Հաստատված կարծիքներ դեռ չեն հրապարակվել։</p>}
             </ProfileSection>
           </div>
 
           <aside className="profile-sidebar" id="contact-coach">
             <div className="sidebar-card">
-              <span className="eyebrow">ԿԱՊԻ ՏՎՅԱԼՆԵՐԻ ՕՐԻՆԱԿ</span>
+              <span className="eyebrow">ԿԱՊ</span>
               <h2>Կապվիր մարզչի հետ</h2>
-              <p>Ստորև բերված տվյալները օրինակային են և իրական կապի համար օգտագործելի չեն։</p>
-              <div className="contact-channel"><Phone size={16} /><span>Հեռախոս՝ {coach.contact?.phone ?? 'նշված չէ'}</span></div>
-              <div className="contact-channel"><Send size={16} /><span>Թելեգրամ՝ {coach.contact?.telegram ?? 'նշված չէ'}</span></div>
-              <div className="contact-channel"><MessageCircle size={16} /><span>Ուոթսափ՝ {coach.contact?.whatsapp ?? 'նշված չէ'}</span></div>
-              <Link className="button button-gold sidebar-cta" to="/#contact">Բացել հարցման ձևը <ArrowRight size={15} /></Link>
-              <div className="sidebar-note"><ShieldCheck size={15} /><span>Ձևը ցուցադրական է․ տվյալները սերվեր չեն ուղարկվում։</span></div>
+              <p>Ուղարկիր հարցում հարթակի միջոցով․ քո տվյալները հասանելի կլինեն միայն ընտրված մարզչին և ադմինիստրատորներին։</p>
+              <Link className="button button-gold sidebar-cta" to={`/?coach=${encodeURIComponent(coach.slug)}#contact`}>Ուղարկել հարցում <ArrowRight size={15} /></Link>
+              <div className="sidebar-note"><ShieldCheck size={15} /><span>Անձնական տվյալները հրապարակային չեն։</span></div>
             </div>
-            {coach.priceFrom != null && <div className="sidebar-card sidebar-price"><small>Մեկ դասը՝ սկսած</small><strong>{formatPrice(coach.priceFrom)}</strong><span>Այս արժեքը ցուցադրական է։</span></div>}
+            {coach.priceFrom != null && <div className="sidebar-card sidebar-price"><small>Մեկ դասը՝ սկսած</small><strong>{formatPrice(coach.priceFrom)}</strong></div>}
           </aside>
         </div>
       </div>
@@ -107,7 +106,28 @@ function CoachProfile({ coach }) {
 
 export default function CoachProfilePage() {
   const { slug } = useParams()
-  const coach = coaches.find((item) => item.slug === slug)
+  const [profile, setProfile] = useState({ slug: null, coach: null, error: '' })
+
+  useEffect(() => {
+    let active = true
+    getCoachBySlug(slug).then((result) => {
+      if (active) setProfile({ slug, coach: result, error: '' })
+    }).catch((requestError) => {
+      if (active) setProfile({ slug, coach: null, error: requestError.message || 'Մարզչի տվյալները բեռնել չհաջողվեց։' })
+    })
+    return () => { active = false }
+  }, [slug])
+
+  const isCurrentProfile = profile.slug === slug
+  const coach = isCurrentProfile ? profile.coach : null
+  const error = isCurrentProfile ? profile.error : ''
+
+  useEffect(() => {
+    if (coach) document.title = `${coach.name}՝ շախմատի մարզիչ | Շախմատիստ`
+  }, [coach])
+
+  if (!isCurrentProfile) return <main className="route-loading" role="status">Մարզչի պրոֆիլը բեռնվում է…</main>
+  if (error) return <main className="not-found container" role="alert"><h1>Պրոֆիլը բեռնել չհաջողվեց</h1><p>{error}</p><Link className="button button-outline" to="/coaches">Վերադառնալ մարզիչների ցանկ</Link></main>
   if (!coach) {
     return (
       <main className="not-found container">

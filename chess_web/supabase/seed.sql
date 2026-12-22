@@ -1,0 +1,1 @@
+-- No demo rows are seeded. Only verified coach data should be added and explicitly approved.

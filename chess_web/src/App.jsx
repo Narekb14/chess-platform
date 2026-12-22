@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Link, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
 import {
   ArrowDown,
   ArrowLeft,
@@ -19,12 +19,14 @@ import {
   Trophy,
   X,
 } from 'lucide-react'
-import { coaches, platformStats } from './data/coaches'
 import PackageCard from './components/PackageCard'
+import { useAuth } from './auth/useAuth'
+import { getCoachBySlug, getCoaches, submitInquiry } from './services/coachService'
 import { formatPrice } from './utils/formatPrice'
 import './App.css'
 
 const CoachProfilePage = lazy(() => import('./pages/CoachProfile'))
+const AuthPage = lazy(() => import('./pages/AuthPage'))
 const navLinks = [
   { label: 'Գլխավոր', href: '/' },
   { label: 'Մարզիչներ', href: '/#coaches' },
@@ -53,7 +55,9 @@ function ScrollManager() {
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [signOutError, setSignOutError] = useState('')
   const location = useLocation()
+  const { user, signOut, profileError, coachApplicationError, retryCoachApplication } = useAuth()
   useEffect(() => {
     if (!menuOpen) return undefined
     const closeOnEscape = (event) => {
@@ -64,6 +68,19 @@ function Navbar() {
   }, [menuOpen])
 
   const activeSection = location.hash.slice(1)
+  const coachSetupError = user?.user_metadata?.coach_application_requested
+    ? profileError || coachApplicationError
+    : ''
+
+  async function handleSignOut() {
+    setSignOutError('')
+    try {
+      const { error } = await signOut()
+      if (error) setSignOutError('Հաշվից դուրս գալ չհաջողվեց։ Փորձիր կրկին։')
+    } catch {
+      setSignOutError('Հաշվից դուրս գալ չհաջողվեց։ Փորձիր կրկին։')
+    }
+  }
 
   return (
     <header className="site-header">
@@ -103,6 +120,25 @@ function Navbar() {
           <Link className="button button-gold nav-cta" to="/#coaches" onClick={() => setMenuOpen(false)}>
             Գտնել մարզիչ <ArrowRight size={16} />
           </Link>
+          <div className="nav-auth">
+            {user ? (
+              <button className="nav-auth-action" type="button" onClick={handleSignOut}>
+                Դուրս գալ
+              </button>
+            ) : (
+              <>
+                <Link className="nav-auth-action" to="/login" onClick={() => setMenuOpen(false)}>Մուտք</Link>
+                <Link className="nav-auth-register" to="/register" onClick={() => setMenuOpen(false)}>Գրանցվել</Link>
+              </>
+            )}
+            {coachSetupError && (
+              <span className="nav-auth-error" role="alert">
+                Մարզչական հայտը կարգավորել չհաջողվեց։
+                <button type="button" onClick={retryCoachApplication}>Կրկին փորձել</button>
+              </span>
+            )}
+            {signOutError && <span className="nav-auth-error" role="alert">{signOutError}</span>}
+          </div>
         </div>
       </nav>
     </header>
@@ -143,11 +179,11 @@ function Reveal({ children, className = '', delay = 0 }) {
   )
 }
 
-function DemoNotice() {
+function DirectoryNotice() {
   return (
     <div className="demo-notice" role="note">
       <ShieldCheck size={14} aria-hidden="true" />
-      <span>Մարզիչների անունները, տվյալները, գներն ու կարծիքները ցուցադրական օրինակներ են։</span>
+      <span>Հանրային ցանկում ցուցադրվում են միայն հարթակի կողմից հաստատված և ակտիվ մարզիչները։</span>
     </div>
   )
 }
@@ -168,7 +204,7 @@ const chessPieces = {
   53: '♙', 54: '♙', 55: '♙', 58: '♖', 59: '♗', 61: '♕', 62: '♔',
 }
 
-function Hero() {
+function Hero({ coaches, coachCount, loading, error }) {
   return (
     <section className="hero-section">
       <div className="hero-grid-pattern" aria-hidden="true" />
@@ -185,7 +221,7 @@ function Hero() {
           </div>
           <div className="hero-trust">
             <div className="trust-avatars" aria-hidden="true">
-              {coaches.slice(0, 3).map((coach) => <img key={coach.id} src={coach.photo} alt="" />)}
+                {coaches.slice(0, 3).filter((coach) => coach.photo).map((coach) => <img key={coach.id} src={coach.photo} alt="" />)}
             </div>
             <div><strong>Շախմատի համայնք՝ քեզ համար</strong><span>Վստահիր փորձին, կառուցիր քո խաղը</span></div>
           </div>
@@ -207,13 +243,10 @@ function Hero() {
         </div>
       </div>
       <div className="container stats-bar">
-        {platformStats.map((stat, index) => (
-          <div className="stat-item" key={stat.label}>
-            <strong>{stat.value}</strong><span>{stat.label}</span>
-            {index < platformStats.length - 1 && <span className="stat-divider" aria-hidden="true" />}
-          </div>
-        ))}
-        <div className="stats-note"><ShieldCheck size={16} /><span>Ցուցադրական վիճակագրություն</span></div>
+        <div className="stat-item">
+          <strong>{loading ? '…' : error ? '—' : coachCount}</strong><span>հասանելի մարզիչ</span>
+        </div>
+        <div className="stats-note"><ShieldCheck size={16} /><span>Տվյալները բերվում են հարթակից</span></div>
       </div>
     </section>
   )
@@ -224,9 +257,11 @@ function CoachCard({ coach, index = 0 }) {
     <Reveal className="coach-card-wrap" delay={index % 3 * 0.06}>
       <article className="coach-card">
         <div className="coach-photo-wrap">
-          <img className="coach-photo" src={coach.photo} alt={`${coach.name}՝ շախմատի մարզիչ`} loading="lazy" decoding="async" />
+          {coach.photo
+            ? <img className="coach-photo" src={coach.photo} alt={`${coach.name}՝ շախմատի մարզիչ`} loading="lazy" decoding="async" />
+            : <span className="coach-photo-placeholder" aria-hidden="true">♞</span>}
           {coach.title && <span className="coach-title-badge"><Award size={13} /> {coach.title}</span>}
-          <span className="coach-rating">{coach.location}</span>
+          {coach.location && <span className="coach-rating">{coach.location}</span>}
         </div>
         <div className="coach-info">
           <div className="coach-name-row"><h3>{coach.name}</h3></div>
@@ -275,7 +310,7 @@ function CoachFilters({ filters, onChange, onReset }) {
       <label className="filter-field">
         <span>Ձևաչափ</span>
         <select value={filters.format} onChange={(event) => onChange('format', event.target.value)}>
-          <option value="all">Բոլորը</option><option value="Առցանց">Առցանց</option><option value="Առկա">Առկա</option>
+          <option value="all">Բոլորը</option><option value="online">Առցանց</option><option value="in_person">Առկա</option><option value="hybrid">Առցանց և առկա</option>
         </select><ChevronDown size={14} aria-hidden="true" />
       </label>
       <label className="filter-field">
@@ -297,23 +332,79 @@ function CoachFilters({ filters, onChange, onReset }) {
 
 const initialFilters = { search: '', experience: 'all', rating: 'all', format: 'all', price: 'all', sort: 'featured' }
 
-function CoachDirectory({ featured = false }) {
+function useCoachDirectory(pageSize) {
   const [filters, setFilters] = useState(initialFilters)
-  const filteredCoaches = useMemo(() => {
-    const search = filters.search.trim().toLocaleLowerCase('hy-AM')
-    const result = coaches.filter((coach) => {
-      return (!search || `${coach.name} ${coach.specialization} ${coach.location}`.toLocaleLowerCase('hy-AM').includes(search))
-        && (filters.experience === 'all' || coach.experience >= Number(filters.experience))
-        && (filters.rating === 'all' || coach.fideRating >= Number(filters.rating))
-        && (filters.format === 'all' || coach.formats.includes(filters.format))
-        && (filters.price === 'all' || coach.priceFrom <= Number(filters.price))
-    })
-    if (filters.sort === 'rating') result.sort((a, b) => b.fideRating - a.fideRating)
-    if (filters.sort === 'price') result.sort((a, b) => a.priceFrom - b.priceFrom)
-    return featured ? result.slice(0, 3) : result
-  }, [filters, featured])
+  const [coaches, setCoaches] = useState([])
+  const [count, setCount] = useState(0)
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [error, setError] = useState('')
+  const [page, setPage] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    const timer = window.setTimeout(async () => {
+      setLoading(true)
+      setError('')
+      setPage(0)
+      setCoaches([])
+      setCount(0)
+      setHasMore(false)
+      try {
+        const result = await getCoaches({ filters, page: 0, pageSize })
+        if (!active) return
+        setCoaches(result.coaches)
+        setCount(result.count)
+        setHasMore(result.hasMore)
+      } catch (requestError) {
+        if (active) setError(requestError.message || 'Մարզիչների ցանկը բեռնել չհաջողվեց։')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }, filters.search ? 250 : 0)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [filters, pageSize])
 
   const updateFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value }))
+  const loadMore = async () => {
+    if (loadingMore || !hasMore) return
+    setLoadingMore(true)
+    setError('')
+    try {
+      const nextPage = page + 1
+      const result = await getCoaches({ filters, page: nextPage, pageSize })
+      setCoaches((current) => [...current, ...result.coaches])
+      setPage(nextPage)
+      setHasMore(result.hasMore)
+    } catch (requestError) {
+      setError(requestError.message || 'Մարզիչների հաջորդ էջը բեռնել չհաջողվեց։')
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  return {
+    filters,
+    coaches,
+    count,
+    hasMore,
+    loading,
+    loadingMore,
+    error,
+    updateFilter,
+    resetFilters: () => setFilters(initialFilters),
+    loadMore,
+  }
+}
+
+function CoachDirectory({ featured = false, directory }) {
+  const { filters, coaches, count, hasMore, loading, loadingMore, error, updateFilter, resetFilters, loadMore } = directory
+  const filtersActive = Object.keys(initialFilters).some((key) => filters[key] !== initialFilters[key])
   const heading = featured
     ? { eyebrow: 'ԸՆՏՐԻՐ ՔՈ ՈՒՂԵԿՑԻՆ', title: 'Մեր մարզիչները', description: 'Ծանոթացիր մեր հարթակում ներկայացված մասնագետներին և ընտրիր քեզ համապատասխան մարզչին։' }
     : { eyebrow: 'ՄԱՍՆԱԳԵՏՆԵՐԻ ՑԱՆԿ', title: 'Գտիր քո մարզչին', description: 'Համեմատի՛ր փորձը, մասնագիտացումն ու դասերի ձևաչափը՝ քեզ հարմար ընտրություն կատարելու համար։' }
@@ -322,26 +413,40 @@ function CoachDirectory({ featured = false }) {
     <section className={`section directory-section${featured ? ' home-directory' : ' page-directory'}`} id={featured ? 'coaches' : undefined}>
       <div className="container">
         <SectionHeading {...heading} centered={featured} />
-        <CoachFilters filters={filters} onChange={updateFilter} onReset={() => setFilters(initialFilters)} />
-        <div className="results-line" aria-live="polite"><span>Գտնվել է <strong>{filteredCoaches.length}</strong> մարզիչ</span><span>Բոլոր գները նշված են դրամով</span></div>
-        {filteredCoaches.length ? (
-          <div className="coaches-grid">{filteredCoaches.map((coach, index) => <CoachCard key={coach.id} coach={coach} index={index} />)}</div>
+        <CoachFilters filters={filters} onChange={updateFilter} onReset={resetFilters} />
+        <div className="results-line" aria-live="polite"><span>Գտնվել է <strong>{loading ? '…' : error ? '—' : count}</strong> մարզիչ</span><span>Բոլոր գները նշված են դրամով</span></div>
+        {error && !coaches.length ? (
+          <div className="empty-state" role="alert"><h3>Տվյալները հասանելի չեն</h3><p>{error}</p></div>
+        ) : coaches.length ? (
+          <>
+            {error && <p className="form-note" role="alert">{error}</p>}
+          <div className="coaches-grid">{coaches.map((coach, index) => <CoachCard key={coach.id} coach={coach} index={index} />)}</div>
+          </>
         ) : (
-          <div className="empty-state"><span className="empty-icon"><Search size={22} /></span><h3>Համապատասխան մարզիչ չի գտնվել</h3><p>Փոխիր որոնման պայմանները կամ մաքրիր ֆիլտրերը։</p><button className="button button-outline" type="button" onClick={() => setFilters(initialFilters)}>Մաքրել ֆիլտրերը</button></div>
+          <div className="empty-state" aria-live="polite"><span className="empty-icon">{loading ? <Clock3 size={22} /> : <Search size={22} />}</span><h3>{loading ? 'Մարզիչների ցանկը բեռնվում է…' : featured && !filtersActive ? 'Հաստատված մարզիչներ դեռ չկան' : 'Համապատասխան մարզիչ չի գտնվել'}</h3>{!loading && (filtersActive || !featured) && <><p>Փոխիր որոնման պայմանները կամ մաքրիր ֆիլտրերը։</p><button className="button button-outline" type="button" onClick={resetFilters}>Մաքրել ֆիլտրերը</button></>}</div>
         )}
+        {!featured && hasMore && <div className="directory-more"><button className="button button-outline" type="button" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Բեռնվում է…' : 'Բեռնել ավելին'}</button></div>}
         {featured && <div className="directory-more"><Link className="text-link" to="/coaches">Դիտել բոլոր մարզիչներին <ArrowRight size={17} /></Link></div>}
       </div>
     </section>
   )
 }
 
-function PackagesSection() {
-  const selections = coaches.slice(0, 3).map((coach) => ({ coach, pack: coach.packages[1] }))
+function PackagesSection({ coaches, loading, error }) {
+  const selections = coaches
+    .map((coach) => ({ coach, pack: coach.packages[1] ?? coach.packages[0] }))
+    .filter(({ pack }) => pack)
   return (
     <section className="section packages-section" id="packages">
       <div className="container">
         <SectionHeading eyebrow="ՈՒՍՈՒՑՈՒՄ՝ ՔՈ ՆՊԱՏԱԿՈՎ" title="Ուսուցման փաթեթներ" description="Յուրաքանչյուր մարզիչ առաջարկում է իր փորձին ու ուսուցման ձևին համապատասխան անհատական փաթեթներ։" centered />
-        <div className="packages-grid">{selections.map(({ coach, pack }, index) => <Reveal key={coach.id} delay={index * 0.07}><PackageCard coach={coach} pack={pack} featured={index === 1} /></Reveal>)}</div>
+        {error
+          ? <p className="packages-footnote" role="alert">Փաթեթները բեռնել չհաջողվեց։ {error}</p>
+          : loading
+            ? <p className="packages-footnote" role="status">Փաթեթները բեռնվում են…</p>
+            : selections.length
+          ?           <div className="packages-grid">{selections.map(({ coach, pack }, index) => <Reveal key={coach.id} delay={index * 0.07}><PackageCard coach={coach} pack={pack} /></Reveal>)}</div>
+          : <p className="packages-footnote">Հաստատված փաթեթներ դեռ չկան։</p>}
         <p className="packages-footnote"><ShieldCheck size={15} /> Փաթեթների գներն ու պայմանները սահմանում է յուրաքանչյուր մարզիչ։</p>
       </div>
     </section>
@@ -350,7 +455,7 @@ function PackagesSection() {
 
 function HowItWorks() {
   const steps = [
-    { icon: Search, number: '01', title: 'Ընտրիր մարզիչ', text: 'Դիտիր մասնագետների փորձը, մասնագիտացումն ու աշակերտների կարծիքները։' },
+    { icon: Search, number: '01', title: 'Ընտրիր մարզիչ', text: 'Դիտիր մասնագետների փորձը, մասնագիտացումն ու դասերի ձևաչափերը։' },
     { icon: BookOpen, number: '02', title: 'Ընտրիր փաթեթ', text: 'Գտիր քո նպատակներին, ժամանակացույցին և բյուջեին համապատասխան ծրագիր։' },
     { icon: MessageCircle, number: '03', title: 'Սկսիր պարապմունքները', text: 'Կապվիր ընտրված մարզչի հետ և պայմանավորվիր առաջին դասի մասին։' },
   ]
@@ -395,34 +500,94 @@ function AboutSection() {
 function ContactForm() {
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState({})
+  const [requestError, setRequestError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [coachLoading, setCoachLoading] = useState(false)
+  const [selectedCoach, setSelectedCoach] = useState(null)
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' })
+  const [searchParams] = useSearchParams()
+  const coachSlug = searchParams.get('coach')
+  const submitLock = useRef(false)
+
+  useEffect(() => {
+    let active = true
+    if (!coachSlug) {
+      Promise.resolve().then(() => {
+        if (!active) return
+        setSelectedCoach(null)
+        setCoachLoading(false)
+        setRequestError('')
+      })
+      return () => { active = false }
+    }
+
+    Promise.resolve().then(() => {
+      if (!active) return null
+      setCoachLoading(true)
+      setRequestError('')
+      return getCoachBySlug(coachSlug)
+    }).then((coach) => {
+      if (active) {
+        setSelectedCoach(coach)
+        if (!coach) setRequestError('Ընտրված մարզչի պրոֆիլն այլևս հասանելի չէ։')
+      }
+    }).catch(() => {
+      if (active) setRequestError('Ընտրված մարզչի տվյալները բեռնել չհաջողվեց։ Կարող ես ուղարկել ընդհանուր հարցում։')
+    }).finally(() => {
+      if (active) setCoachLoading(false)
+    })
+
+    return () => { active = false }
+  }, [coachSlug])
+  const selectedFormCoach = selectedCoach?.slug === coachSlug ? selectedCoach : null
+
   const update = (event) => {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
     setErrors((current) => ({ ...current, [event.target.name]: '' }))
     setSubmitted(false)
+    setRequestError('')
   }
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
+    if (submitLock.current || (coachSlug && !selectedFormCoach)) return
     const nextErrors = {}
-    if (!form.name.trim()) nextErrors.name = 'Խնդրում ենք լրացնել անունը։'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) nextErrors.email = 'Մուտքագրիր վավեր էլեկտրոնային հասցե։'
+    if (form.name.trim().length < 2) nextErrors.name = 'Անունը պետք է պարունակի առնվազն 2 նիշ։'
+    if (form.email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) nextErrors.email = 'Մուտքագրիր վավեր էլեկտրոնային հասցե։'
     if (form.phone && !/^[+()\d\s-]{7,20}$/.test(form.phone.trim())) nextErrors.phone = 'Ստուգիր հեռախոսահամարի ձևաչափը։'
-    if (form.message.trim().length < 10) nextErrors.message = 'Հաղորդագրությունը պետք է լինի առնվազն 10 նիշ։'
+    if (form.message.trim().length < 10 || form.message.trim().length > 5000) nextErrors.message = 'Հաղորդագրությունը պետք է պարունակի 10-ից 5000 նիշ։'
     setErrors(nextErrors)
-    if (!Object.keys(nextErrors).length) setSubmitted(true)
+    if (Object.keys(nextErrors).length) return
+
+    submitLock.current = true
+    setSubmitting(true)
+    setRequestError('')
+    try {
+      await submitInquiry({ ...form, coachId: selectedFormCoach?.id })
+      setSubmitted(true)
+      setForm({ name: '', email: '', phone: '', message: '' })
+    } catch (error) {
+      setRequestError(error.message || 'Հայտը ուղարկել չհաջողվեց։ Փորձիր կրկին։')
+    } finally {
+      submitLock.current = false
+      setSubmitting(false)
+    }
   }
 
   return (
     <form className="contact-form" onSubmit={submit} noValidate>
-      {submitted && <div className="form-success" role="status"><Check size={17} /> Շնորհակալություն։ Սա ցուցադրական հայտ է․ հաղորդագրությունը սերվեր չի ուղարկվել։</div>}
+      {selectedFormCoach && <div className="form-success" role="note">Հարցումն ուղարկվում է՝ <strong>{selectedFormCoach.name}</strong> մարզչին։</div>}
+      {coachSlug && coachLoading && <p className="form-note" role="status">Մարզչի տվյալները բեռնվում են…</p>}
+      {submitted && <div className="form-success" role="status"><Check size={17} /> Շնորհակալություն։ Հայտը հաջողությամբ գրանցվեց։</div>}
+      {requestError && <div className="field-error" role="alert">{requestError}</div>}
+      {coachSlug && requestError && !selectedFormCoach && <p className="form-note">Ընդհանուր հարցում ուղարկելու համար <Link to="/#contact">բացիր ընդհանուր ձևը</Link>։</p>}
       <div className="form-row">
-        <label className="form-field"><span>Անուն և ազգանուն <i>*</i></span><input name="name" value={form.name} onChange={update} placeholder="Օրինակ՝ Անի Պետրոսյան" autoComplete="name" required aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} />{errors.name && <small className="field-error" id="name-error" role="alert">{errors.name}</small>}</label>
-        <label className="form-field"><span>Էլեկտրոնային հասցե <i>*</i></span><input name="email" type="email" value={form.email} onChange={update} placeholder="Քո էլեկտրոնային հասցեն" autoComplete="email" required aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined} />{errors.email && <small className="field-error" id="email-error" role="alert">{errors.email}</small>}</label>
+        <label className="form-field"><span>Անուն և ազգանուն <i>*</i></span><input name="name" value={form.name} onChange={update} maxLength={120} placeholder="Օրինակ՝ Անի Պետրոսյան" autoComplete="name" required aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'name-error' : undefined} />{errors.name && <small className="field-error" id="name-error" role="alert">{errors.name}</small>}</label>
+        <label className="form-field"><span>Էլեկտրոնային հասցե <i>*</i></span><input name="email" type="email" value={form.email} onChange={update} maxLength={254} placeholder="Քո էլեկտրոնային հասցեն" autoComplete="email" required aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined} />{errors.email && <small className="field-error" id="email-error" role="alert">{errors.email}</small>}</label>
       </div>
-      <label className="form-field"><span>Հեռախոսահամար <small>ըստ ցանկության</small></span><input name="phone" type="tel" value={form.phone} onChange={update} placeholder="+374 00 000 000" autoComplete="tel" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'phone-error' : undefined} />{errors.phone && <small className="field-error" id="phone-error" role="alert">{errors.phone}</small>}</label>
-      <label className="form-field"><span>Հաղորդագրություն <i>*</i></span><textarea name="message" rows="4" value={form.message} onChange={update} placeholder="Ինչո՞վ կարող ենք օգնել քեզ։" required aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? 'message-error' : undefined} />{errors.message && <small className="field-error" id="message-error" role="alert">{errors.message}</small>}</label>
-      <button className="button button-gold submit-button" type="submit">Ուղարկել հայտը <Send size={16} /></button>
-      <p className="form-note">* Նշված դաշտերը պարտադիր են։ Հայտը ցուցադրական է և չի ուղարկվում սերվեր։</p>
+      <label className="form-field"><span>Հեռախոսահամար <small>ըստ ցանկության</small></span><input name="phone" type="tel" value={form.phone} onChange={update} maxLength={20} placeholder="+374 00 000 000" autoComplete="tel" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'phone-error' : undefined} />{errors.phone && <small className="field-error" id="phone-error" role="alert">{errors.phone}</small>}</label>
+      <label className="form-field"><span>Հաղորդագրություն <i>*</i></span><textarea name="message" rows="4" maxLength={5000} value={form.message} onChange={update} placeholder="Ինչո՞վ կարող ենք օգնել քեզ։" required aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? 'message-error' : undefined} />{errors.message && <small className="field-error" id="message-error" role="alert">{errors.message}</small>}</label>
+      <button className="button button-gold submit-button" type="submit" disabled={submitting || (Boolean(coachSlug) && (coachLoading || !selectedFormCoach))}>{submitting ? 'Ուղարկվում է…' : 'Ուղարկել հայտը'} <Send size={16} /></button>
+      <p className="form-note">* Պարտադիր դաշտեր։ Հայտի անձնական տվյալները հանրային չեն։</p>
     </form>
   )
 }
@@ -463,11 +628,12 @@ function Footer() {
 }
 
 function HomePage() {
+  const directory = useCoachDirectory(3)
   return (
     <main className="home-page">
-      <Hero />
-      <CoachDirectory featured />
-      <PackagesSection />
+      <Hero coaches={directory.coaches} coachCount={directory.count} loading={directory.loading} error={directory.error} />
+      <CoachDirectory featured directory={directory} />
+      <PackagesSection coaches={directory.coaches} loading={directory.loading} error={directory.error} />
       <HowItWorks />
       <AboutSection />
       <ContactSection />
@@ -476,7 +642,8 @@ function HomePage() {
 }
 
 function DirectoryPage() {
-  return <main className="directory-page"><div className="container directory-page-intro"><Link className="back-link" to="/"><ArrowLeft size={16} /> Գլխավոր էջ</Link></div><CoachDirectory /></main>
+  const directory = useCoachDirectory(24)
+  return <main className="directory-page"><div className="container directory-page-intro"><Link className="back-link" to="/"><ArrowLeft size={16} /> Գլխավոր էջ</Link></div><CoachDirectory directory={directory} /></main>
 }
 
 function NotFound() {
@@ -486,37 +653,45 @@ function NotFound() {
 export default function App() {
   const location = useLocation()
   useEffect(() => {
-    const coach = location.pathname.startsWith('/coaches/')
-      ? coaches.find((item) => item.slug === location.pathname.split('/').filter(Boolean).at(-1))
-      : undefined
-    document.title = coach
-      ? `${coach.name}՝ շախմատի մարզիչ | Շախմատիստ`
-      : location.pathname === '/coaches'
+    const authTitles = {
+      '/login': 'Մուտք գործել | Շախմատիստ',
+      '/register': 'Գրանցվել | Շախմատիստ',
+      '/forgot-password': 'Գաղտնաբառի վերականգնում | Շախմատիստ',
+      '/reset-password': 'Նոր գաղտնաբառ | Շախմատիստ',
+    }
+    document.title = authTitles[location.pathname]
+      || (location.pathname === '/coaches'
         ? 'Շախմատի մարզիչներ | Շախմատիստ'
         : location.pathname.startsWith('/coaches/')
-          ? 'Մարզչի էջը չի գտնվել | Շախմատիստ'
-          : 'Շախմատիստ | Գտիր քո շախմատային մարզչին'
+          ? 'Շախմատի մարզչի պրոֆիլ | Շախմատիստ'
+          : 'Շախմատիստ | Գտիր քո շախմատային մարզչին')
     const description = document.querySelector('meta[name="description"]')
     if (description) {
-      description.content = coach
-        ? `${coach.name}՝ շախմատի մարզիչ։ Ծանոթացիր ցուցադրական պրոֆիլին, ուսուցման փաթեթներին և կապի օրինակային տվյալներին։`
-        : location.pathname === '/coaches'
-          ? 'Ծանոթացիր շախմատի մարզիչների ցուցադրական պրոֆիլներին, համեմատի՛ր դասերի փաթեթներն ու ընտրիր քեզ հարմար ձևաչափը։'
-          : location.pathname.startsWith('/coaches/')
-            ? 'Մարզչի էջը չի գտնվել։ Վերադարձիր մարզիչների ցանկ և ընտրիր հասանելի պրոֆիլ։'
-            : 'Գտիր քո շախմատային մարզչին․ համեմատի՛ր Հայաստանի մարզիչների ցուցադրական պրոֆիլները և ուսուցման փաթեթները։'
+      description.content = location.pathname === '/coaches'
+        ? 'Ծանոթացիր հաստատված շախմատի մարզիչների պրոֆիլներին, համեմատի՛ր դասերի փաթեթներն ու ընտրիր քեզ հարմար ձևաչափը։'
+        : location.pathname.startsWith('/coaches/')
+          ? 'Ծանոթացիր շախմատի մարզչի հաստատված պրոֆիլին և ուսուցման փաթեթներին։'
+          : location.pathname === '/register'
+            ? 'Ստեղծիր սովորողի հաշիվ կամ ներկայացրու մարզչական հայտ Շախմատիստ հարթակում։'
+            : ['/login', '/forgot-password', '/reset-password'].includes(location.pathname)
+              ? 'Ապահով մուտք գործիր կամ վերականգնիր Շախմատիստ հաշվի գաղտնաբառը։'
+              : 'Գտիր քո շախմատային մարզչին․ համեմատի՛ր հաստատված մասնագետների պրոֆիլներն ու ուսուցման փաթեթները։'
     }
   }, [location.pathname])
   return (
     <>
       <ScrollManager />
       <Navbar key={`${location.pathname}${location.hash}`} />
-      <DemoNotice />
+      <DirectoryNotice />
       <Suspense fallback={<main className="route-loading" role="status">Էջը բեռնվում է…</main>}>
         <Routes location={location}>
           <Route path="/" element={<HomePage />} />
           <Route path="/coaches" element={<DirectoryPage />} />
           <Route path="/coaches/:slug" element={<CoachProfilePage />} />
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route path="/forgot-password" element={<AuthPage mode="forgot-password" />} />
+          <Route path="/reset-password" element={<AuthPage mode="reset-password" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

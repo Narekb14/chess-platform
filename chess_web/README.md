@@ -1,16 +1,55 @@
-# React + Vite
+# «Շախմատիստ»․ Supabase կարգավորում
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Հավելվածը React + Vite հարթակի վրա է և Supabase-ն օգտագործում է մարզիչների, փաթեթների ու հարցումների տվյալների բազայի, փակ լուսանկարների պահոցի և Authentication նիստերի համար։ Ցուցադրական `src/data/coaches.js` տվյալները չեն ներմուծվում և հանրային էջերում չեն ցուցադրվում։
 
-Currently, two official plugins are available:
+## Տեղային գործարկում
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Տեղադրիր Node.js-ի աջակցվող տարբերակը։
+2. Տեղադրիր կախվածությունները հավելվածի թղթապանակում.
 
-## React Compiler
+   ```sh
+   cd chess_web
+   npm install
+   ```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+3. Պահիր իրական կարգավորումները Git-ով չհետևվող `E:\chess\.env.local` ֆայլում՝ ըստ պահոցի արմատի `.env.example` օրինակի.
 
-## Expanding the ESLint configuration
+   ```dotenv
+   VITE_SUPABASE_URL=https://your-project-id.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+   ```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+   Vite-ը կարգավորումները կարդում է պահոցի արմատից։ Օգտագործիր միայն Supabase-ի publishable/anon բանալին։ `service_role` բանալին երբեք չտեղադրես բրաուզերի, `.env` ֆայլի կամ հրապարակային պահոցի մեջ։
+
+4. Գործարկիր կայքը.
+
+   ```sh
+   npm run dev
+   ```
+
+## Տվյալների բազա և անվտանգություն
+
+1. Supabase նախագծում բացիր SQL Editor-ը և հերթականությամբ գործարկիր `supabase/migrations/20261222100000_marketplace_schema.sql`, ապա `supabase/migrations/20261222165000_secure_authentication.sql` ֆայլերը։ Առաջինը ստեղծում է հավելվածի աղյուսակները և RLS քաղաքականությունները, իսկ երկրորդը՝ անվտանգ մարզչական հայտի RPC-ն ու role պաշտպանող trigger-ների թարմացումները։
+2. `supabase/seed.sql`-ը դիտավորյալ տվյալներ չի ներմուծում։ `src/data/coaches.js`-ի օրինակները իրական տվյալներ չեն. դրանք չպետք է հրապարակվեն կամ փոխակերպվեն հաստատված մարզիչների։
+3. Նոր գրանցումը միշտ ստեղծում է `student` դեր․ գրանցման metadata-ն չի կարող դեր նշանակել։ Մարզիչ ընտրած օգտատիրոջ համար մուտքից հետո անվտանգ `submit_coach_application()` RPC-ն ստեղծում է միայն սեփական՝ չհաստատված coach profile-ը և `coach` դերը։ Միայն վստահելի ադմինիստրատիվ գործընթացը կարող է նշանակել `admin` դեր կամ հաստատել մարզչին. այդ սերվերային գործընթացը և ադմինիստրատորի վահանակը այս փուլում չեն ներառվում։
+4. Մարզիչը կարող է ստեղծել միայն իր սեփական՝ չհաստատված պրոֆիլը, խմբագրել թույլատրված դաշտերն ու իր փաթեթները։ Վարկանիշը, կոչումը, նվաճումները, հրապարակման հաստատումն ու ակտիվության կարգավիճակը խմբագրում է միայն ադմինիստրատորը։ Հանրային հարցումները չեն կարող կարդալ։ Հաստատված մարզիչը տեսնում է միայն իրեն հասցեագրված հարցումները։
+5. Պահոցը ստեղծվում է migration-ի ընթացքում որպես մասնավոր `coach-avatars` bucket՝ JPEG/PNG/WebP ձևաչափերով և 5 ՄԲ սահմանաչափով։ Հաստատված լուսանկարները մատչելի են ստորագրված URL-ներով։ Կայքում լուսանկար վերբեռնելու ծառայությունը ստուգում է ֆայլի MIME տեսակը, չափը, օգտագործում է պատահական անուն և օգտվում է RLS-ից։
+6. Supabase Dashboard-ում Authentication-ի համար միացրու email հաստատումը, նշիր Site URL-ը և թույլատրված redirect URL-ների ցանկում ավելացրու տեղային ու արտադրական հասցեները, օրինակ՝ `http://localhost:5173/reset-password` և `https://your-domain.example/reset-password`։ Արտադրական միջավայրում ավելացրու նաև հարցումների rate limit/CAPTCHA պաշտպանություն՝ Supabase Edge Function կամ այլ վստահելի սերվերային շերտով։
+
+## Ներկայիս ինտեգրման շրջանակը
+
+- Մարզիչների ցանկը, որոնումը, ֆիլտրերը, դասավորումը և էջային բեռնումը հարցվում են տվյալների բազայից։
+- Պրոֆիլներն ու ակտիվ փաթեթները բերվում են RLS-ով սահմանափակված հարցումներով։
+- Հետաքրքրության ձևը ստեղծում է `inquiries` գրառում և հաջողություն է ցույց տալիս միայն Supabase-ի հաստատված insert-ից հետո։ Սխալի դեպքում դաշտերի արժեքները պահպանվում են։
+- Authentication-ը ներառում է հայերեն գրանցման և մուտքի էջեր, email հաստատման նամակի կրկնակի ուղարկում, գաղտնաբառի վերականգնում/թարմացում, session persistence և sign out։ Մարզչական գրանցումը ստեղծում է միայն ադմինիստրատորի հաստատման սպասող պրոֆիլ։ Պաշտպանված dashboard-ներն ու role-based navigation-ը դեռ այս փուլի մաս չեն։
+- Մարզչի/փաթեթների CRUD ծառայությունները հասանելի են `src/services/coachService.js`-ում, բայց մարզչի կառավարման UI-ն և ադմինիստրատիվ հաստատման վահանակը դեռ չկան։
+- Authentication-ի live և տվյալների բազայի RLS թեստերը հնարավոր է իրականացնել միայն երկու migration-ները տվյալ Supabase նախագծում գործարկելուց և Authentication redirect-ները կարգավորելուց հետո։
+
+## Ստուգումներ
+
+```sh
+npm run lint
+npm run build
+```
+
+`.env.local`-ը պետք է մնա տեղային և չպետք է ավելացվի commit-ի մեջ։ Արտադրական deploy-ի ժամանակ նույն երկու `VITE_` փոփոխականները տեղադրիր հոսթինգի environment settings-ում։ Publishable բանալին նախատեսված է հաճախորդի համար, իսկ տվյալների պաշտպանությունը պետք է միշտ ապահովվի RLS-ով։

@@ -7,7 +7,7 @@ export default function PackageCard({ coach, pack, featured = false }) {
 
   return (
     <article className={`package-card${featured ? ' package-featured' : ''}`}>
-      {featured && <span className="package-popular">Փաթեթի օրինակ</span>}
+      {featured && <span className="package-popular">Առաջարկվող</span>}
       <span className="package-coach">{coach.name}</span>
       <h3>{pack.name}</h3>
       <p className="package-description">{pack.description}</p>
@@ -18,7 +18,7 @@ export default function PackageCard({ coach, pack, featured = false }) {
         <span><GraduationCap size={15} /> {pack.format}</span>
       </div>
       {includedServices.length > 0 && <ul className="package-includes">{includedServices.map((item) => <li key={item}><Check size={14} /> {item}</li>)}</ul>}
-      <Link to={`/coaches/${coach.slug}#contact-coach`} className={`button package-button${featured ? ' button-gold' : ' button-outline'}`}>Կապվել մարզչի հետ <ArrowRight size={15} /></Link>
+      <Link to={`/?coach=${encodeURIComponent(coach.slug)}#contact`} className={`button package-button${featured ? ' button-gold' : ' button-outline'}`}>Կապվել մարզչի հետ <ArrowRight size={15} /></Link>
     </article>
   )
 }
