@@ -1,4 +1,4 @@
-const portrait = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=720&q=85`
+const portrait = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=720&q=70`
 
 export const platformStats = [
   { value: '24+', label: 'փորձառու մարզիչ' },

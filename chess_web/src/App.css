@@ -16,6 +16,49 @@
   overflow: clip;
 }
 
+section[id] {
+  scroll-margin-top: 88px;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 400ms ease var(--reveal-delay, 0s), transform 400ms ease var(--reveal-delay, 0s);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.demo-notice {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-bottom: 1px solid rgba(212, 175, 101, 0.13);
+  background: #101a2b;
+  color: #b7c1d0;
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.demo-notice svg {
+  flex: 0 0 auto;
+  color: var(--gold);
+}
+
+.route-loading {
+  min-height: 50vh;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .container {
   width: min(var(--container), calc(100% - 64px));
   margin-inline: auto;
@@ -156,7 +199,7 @@
 }
 
 .nav-cta {
-  min-height: 41px;
+  min-height: 44px;
   gap: 8px;
   padding-inline: 16px;
   border-radius: 7px;
@@ -165,8 +208,8 @@
 
 .mobile-menu-toggle {
   display: none;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 1px solid var(--border);
   border-radius: 9px;
@@ -398,7 +441,7 @@
 .floating-note small {
   margin-top: 4px;
   color: var(--muted);
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .note-icon,
@@ -565,7 +608,7 @@
 .search-field,
 .filter-field {
   position: relative;
-  min-height: 43px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   border: 1px solid rgba(148, 163, 184, 0.13);
@@ -639,7 +682,7 @@
 }
 
 .reset-filters {
-  min-height: 43px;
+  min-height: 44px;
   padding: 0 8px;
   border: 0;
   background: transparent;
@@ -766,14 +809,6 @@
   letter-spacing: -0.025em;
 }
 
-.online-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #86bd8b;
-  box-shadow: 0 0 0 3px rgba(134, 189, 139, 0.1);
-}
-
 .coach-specialty {
   min-height: 20px;
   margin: 5px 0 12px;
@@ -795,7 +830,7 @@
   align-items: center;
   gap: 5px;
   color: #c3ccd8;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .coach-stats svg {
@@ -808,7 +843,7 @@
   margin: 12px 0 11px;
   overflow: hidden;
   color: #97a4b7;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.85;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -825,7 +860,7 @@
   border: 1px solid rgba(148, 163, 184, 0.12);
   border-radius: 4px;
   color: #aab6c6;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .coach-card-bottom {
@@ -846,20 +881,20 @@
 
 .coach-card-bottom small {
   color: #8290a4;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .coach-card-bottom strong {
   color: #f2e4c3;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .button-small {
-  min-height: 34px;
-  gap: 6px;
-  padding: 0 10px;
-  font-size: 9px;
+  min-height: 44px;
+  gap: 7px;
+  padding: 0 11px;
+  font-size: 10px;
 }
 
 .directory-more {
@@ -971,7 +1006,7 @@
   border-radius: 5px;
   background: var(--gold);
   color: #111827;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 700;
 }
 
@@ -990,7 +1025,7 @@
 .package-description {
   min-height: 38px;
   color: #95a2b5;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.8;
 }
 
@@ -1026,7 +1061,7 @@
   align-items: center;
   gap: 8px;
   color: #d2d9e2;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .package-details svg {
@@ -1049,7 +1084,7 @@
   align-items: flex-start;
   gap: 7px;
   color: #9ba8b9;
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.6;
 }
 
@@ -1060,7 +1095,7 @@
 }
 
 .package-button {
-  min-height: 39px;
+  min-height: 44px;
   width: 100%;
   margin-top: auto;
   font-size: 9px;
@@ -1142,7 +1177,7 @@
 
 .step-card p {
   color: #96a3b5;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.9;
 }
 
@@ -1264,7 +1299,7 @@
 
 .about-copy > p {
   color: #9aa8bb;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 2;
 }
 
@@ -1287,14 +1322,14 @@
 
 .about-values strong {
   color: #e5eaf0;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .about-values small {
   margin-top: 4px;
   color: #8d9aad;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .value-icon {
@@ -1327,7 +1362,7 @@
 
 .contact-copy > p {
   color: #97a4b6;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.95;
 }
 
@@ -1393,7 +1428,7 @@
 
 .form-field > span {
   color: #d7dee8;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 500;
 }
 
@@ -1415,7 +1450,7 @@
   outline: 0;
   background: rgba(9, 15, 28, 0.56);
   color: #edf1f6;
-  font-size: 10px;
+  font-size: 12px;
   transition: border-color 160ms ease;
 }
 
@@ -1451,7 +1486,7 @@
 
 .submit-button {
   align-self: flex-start;
-  min-height: 42px;
+  min-height: 44px;
   margin-top: 2px;
   font-size: 10px;
 }
@@ -1459,7 +1494,7 @@
 .form-note {
   margin: -4px 0 0;
   color: #77869b;
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.6;
 }
 
@@ -1502,26 +1537,10 @@
   line-height: 1.9;
 }
 
-.footer-socials {
-  display: flex;
-  gap: 8px;
-}
-
-.footer-socials a {
-  width: 29px;
-  height: 29px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(148, 163, 184, 0.15);
-  border-radius: 7px;
-  color: #a7b3c2;
-  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
-}
-
-.footer-socials a:hover {
-  border-color: var(--border);
-  background: rgba(212, 175, 101, 0.08);
-  color: var(--gold);
+.footer-social-note {
+  margin: 0;
+  color: #8997aa;
+  font-size: 10px;
 }
 
 .footer-links {
@@ -1541,7 +1560,7 @@
 .footer-links a,
 .footer-links span {
   color: #8d9aad;
-  font-size: 9px;
+  font-size: 10px;
   transition: color 160ms ease;
 }
 
@@ -1581,6 +1600,7 @@
 }
 
 .back-link {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1702,7 +1722,7 @@
 }
 
 .profile-actions .button {
-  min-height: 42px;
+  min-height: 44px;
 }
 
 .profile-location {
@@ -1831,7 +1851,7 @@
 
 .profile-packages .package-description {
   min-height: 50px;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .profile-packages .package-price {
@@ -1845,17 +1865,17 @@
 
 .profile-packages .package-details span,
 .profile-packages .package-includes li {
-  font-size: 7px;
+  font-size: 8px;
 }
 
 .profile-packages .package-popular {
   top: -9px;
   right: 8px;
-  font-size: 6px;
+  font-size: 8px;
 }
 
 .profile-packages .package-coach {
-  font-size: 7px;
+  font-size: 9px;
 }
 
 .profile-packages .package-includes {
@@ -1863,8 +1883,9 @@
 }
 
 .profile-packages .package-button {
-  padding-inline: 5px;
-  font-size: 7px;
+  min-height: 44px;
+  padding-inline: 7px;
+  font-size: 9px;
 }
 
 .reviews-list {
@@ -1890,13 +1911,13 @@
   min-height: 55px;
   margin: 9px 0;
   color: #a6b2c2;
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.8;
 }
 
 .review-card strong {
   color: #e0e6ed;
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 600;
 }
 
@@ -1927,27 +1948,32 @@
 
 .sidebar-card > p {
   color: #98a6b8;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.8;
 }
 
 .sidebar-cta {
   width: 100%;
-  min-height: 41px;
+  min-height: 44px;
   margin: 15px 0 10px;
   padding-inline: 8px;
   font-size: 9px;
 }
 
 .contact-channel {
-  min-height: 39px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 8px;
   border-top: 1px solid rgba(148, 163, 184, 0.1);
   color: #b9c3d0;
-  font-size: 9px;
+  font-size: 10px;
   transition: color 160ms ease;
+}
+
+.contact-channel span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .contact-channel svg:first-child {
@@ -1955,12 +1981,8 @@
 }
 
 .contact-channel svg:last-child {
-  margin-left: auto;
-  color: #78879b;
-}
-
-.contact-channel:hover {
-  color: var(--gold-light);
+  margin-left: 0;
+  color: var(--gold);
 }
 
 .sidebar-note {
@@ -1970,7 +1992,7 @@
   padding-top: 11px;
   border-top: 1px solid rgba(148, 163, 184, 0.1);
   color: #8492a5;
-  font-size: 7px;
+  font-size: 9px;
   line-height: 1.6;
 }
 
@@ -1987,7 +2009,7 @@
 
 .sidebar-price small {
   color: #98a6b8;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .sidebar-price strong {
@@ -1998,7 +2020,7 @@
 
 .sidebar-price > span {
   color: #8593a6;
-  font-size: 8px;
+  font-size: 9px;
   line-height: 1.6;
 }
 
@@ -2102,6 +2124,10 @@
     min-height: 66px;
   }
 
+  .demo-notice {
+    font-size: 9px;
+  }
+
   .brand {
     font-size: 17px;
   }
@@ -2142,7 +2168,10 @@
   }
 
   .nav-links a {
-    padding: 12px 3px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 10px 3px;
     border-bottom: 1px solid rgba(148, 163, 184, 0.09);
     font-size: 12px;
   }
@@ -2183,7 +2212,7 @@
   }
 
   .hero-actions .button {
-    min-height: 43px;
+    min-height: 44px;
     padding-inline: 14px;
     font-size: 10px;
   }
@@ -2308,7 +2337,7 @@
 
   .coach-title-badge,
   .coach-rating {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .coach-info {
@@ -2316,12 +2345,12 @@
   }
 
   .coach-name-row h3 {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .coach-specialty {
     min-height: 27px;
-    font-size: 8px;
+    font-size: 9px;
     line-height: 1.6;
   }
 
@@ -2330,12 +2359,12 @@
   }
 
   .coach-stats span {
-    font-size: 7px;
+    font-size: 9px;
   }
 
   .coach-bio {
     min-height: 57px;
-    font-size: 8px;
+    font-size: 10px;
   }
 
   .coach-tags {
@@ -2344,7 +2373,7 @@
 
   .coach-tags span {
     padding: 4px 5px;
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .coach-card-bottom {
@@ -2353,18 +2382,18 @@
   }
 
   .coach-card-bottom small {
-    font-size: 7px;
+    font-size: 9px;
   }
 
   .coach-card-bottom strong {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .button-small {
-    min-height: 31px;
-    gap: 3px;
-    padding-inline: 7px;
-    font-size: 7px;
+    min-height: 44px;
+    gap: 5px;
+    padding-inline: 9px;
+    font-size: 9px;
   }
 
   .package-card {
@@ -2381,20 +2410,20 @@
 
   .package-description {
     min-height: 47px;
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .package-details span {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .package-includes li {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .package-popular {
     right: 9px;
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .steps-grid {
@@ -2494,7 +2523,7 @@
   }
 
   .profile-actions .button {
-    min-height: 38px;
+    min-height: 44px;
     padding-inline: 12px;
     font-size: 9px;
   }
@@ -2515,7 +2544,7 @@
   }
 
   .profile-packages {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
@@ -2543,11 +2572,11 @@
 
   .hero-kicker,
   .eyebrow {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .hero-copy h1 {
-    font-size: 43px;
+    font-size: clamp(38px, 11vw, 43px);
   }
 
   .hero-description {
@@ -2573,11 +2602,11 @@
   }
 
   .floating-note strong {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .floating-note small {
-    font-size: 6px;
+    font-size: 8px;
   }
 
   .note-icon,
@@ -2609,7 +2638,7 @@
   }
 
   .stat-item > span:not(.stat-divider) {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .section,
@@ -2628,7 +2657,7 @@
   }
 
   .results-line {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .coaches-grid {
@@ -2637,101 +2666,103 @@
   }
 
   .coach-card {
-    display: grid;
-    grid-template-columns: 118px minmax(0, 1fr);
+    display: block;
   }
 
   .coach-photo-wrap {
-    height: 100%;
-    min-height: 260px;
+    height: 185px;
+    min-height: 0;
   }
 
   .coach-photo {
-    position: absolute;
-    inset: 0;
+    position: static;
   }
 
   .coach-photo-wrap::after {
-    inset: 46% 0 0;
+    inset: 62% 0 0;
   }
 
   .coach-title-badge {
     right: 5px;
-    bottom: 8px;
-    left: 5px;
-    max-width: unset;
+    bottom: 10px;
+    left: 10px;
+    max-width: 80%;
     justify-content: center;
-    gap: 3px;
-    padding: 5px 3px;
-    font-size: 6px;
+    gap: 5px;
+    padding: 6px 8px;
+    font-size: 8px;
   }
 
   .coach-title-badge svg {
-    width: 10px;
+    width: 13px;
     flex: 0 0 auto;
   }
 
   .coach-rating {
     top: 8px;
-    right: auto;
+    right: 8px;
     bottom: auto;
-    left: 7px;
-    padding: 4px 5px;
-    font-size: 7px;
+    left: auto;
+    padding: 6px 8px;
+    font-size: 8px;
   }
 
   .coach-info {
     display: flex;
     flex-direction: column;
-    padding: 12px 10px;
+    padding: 15px 14px;
   }
 
   .coach-name-row h3 {
-    font-size: 12px;
+    font-size: 15px;
   }
 
   .coach-specialty {
     min-height: unset;
-    margin: 4px 0 9px;
-    font-size: 7px;
+    margin: 5px 0 10px;
+    font-size: 10px;
   }
 
   .coach-stats {
-    flex-direction: column;
-    gap: 7px;
-    padding: 8px 0;
+    flex-direction: row;
+    gap: 9px 14px;
+    padding: 10px 0;
   }
 
   .coach-stats span {
-    font-size: 7px;
+    font-size: 9px;
   }
 
   .coach-bio {
     min-height: 0;
-    flex: 1;
-    margin: 8px 0;
-    font-size: 7px;
-    line-height: 1.65;
-    -webkit-line-clamp: 4;
+    margin: 10px 0;
+    font-size: 10px;
+    line-height: 1.75;
+    -webkit-line-clamp: 3;
   }
 
   .coach-tags span {
-    font-size: 6px;
+    padding: 5px 7px;
+    font-size: 8px;
   }
 
   .coach-card-bottom {
-    flex-wrap: wrap;
-    margin-top: 8px;
-    padding-top: 8px;
+    margin-top: 11px;
+    padding-top: 11px;
   }
 
-  .coach-card-bottom strong {
+  .coach-card-bottom small {
     font-size: 9px;
   }
 
+  .coach-card-bottom strong {
+    font-size: 13px;
+  }
+
   .button-small {
-    min-height: 27px;
-    font-size: 6px;
+    min-height: 44px;
+    padding-inline: 11px;
+    font-size: 9px;
   }
 
   .packages-grid {
@@ -2744,6 +2775,7 @@
 
   .package-description {
     min-height: auto;
+    font-size: 10px;
   }
 
   .package-includes {
@@ -2844,12 +2876,21 @@
 
   .profile-packages .package-details span,
   .profile-packages .package-includes li {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .profile-packages .package-button {
-    min-height: 37px;
-    font-size: 8px;
+    min-height: 44px;
+    font-size: 9px;
+  }
+
+  .profile-packages .package-description {
+    font-size: 10px;
+  }
+
+  .profile-packages .package-details span,
+  .profile-packages .package-includes li {
+    font-size: 9px;
   }
 
   .reviews-list {
@@ -2858,7 +2899,11 @@
 
   .review-card p {
     min-height: auto;
-    font-size: 8px;
+    font-size: 10px;
+  }
+
+  .review-card strong {
+    font-size: 10px;
   }
 
   .not-found h1 {
