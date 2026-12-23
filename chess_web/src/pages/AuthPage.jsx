@@ -3,31 +3,79 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../auth/useAuth'
 
+const signupPendingMessage = 'Եթե այս հասցեով գրանցումը հնարավոր է, հաստատման հրահանգներ կուղարկվեն։ Ստուգիր մուտքային նամակներն ու Spam-ը։ Եթե արդեն հաշիվ ունես, մուտք գործիր կամ վերականգնիր գաղտնաբառը։ Անվտանգության համար չենք հայտնում՝ հասցեն գրանցվա՞ծ է։'
+const resendResultMessage = 'Supabase-ը պատասխանել է հաստատման նամակի հարցմանը, բայց դա չի հաստատում, որ նամակը գեներացվել կամ առաքվել է։ Ստուգիր մուտքային նամակներն ու Spam-ը, իսկ եթե նամակ չստանաս՝ փորձիր ավելի ուշ։ Եթե արդեն հաշիվ ունես, մուտք գործիր կամ վերականգնիր գաղտնաբառը։ Անվտանգության համար չենք հայտնում՝ հասցեն գրանցվա՞ծ է։'
+
+function isRateLimitError(error) {
+  const message = String(error?.message ?? '').toLowerCase()
+  const code = String(error?.code ?? '').toLowerCase()
+  return Number(error?.status ?? error?.statusCode) === 429
+    || code.includes('rate_limit')
+    || code.includes('too_many')
+    || message.includes('rate limit')
+    || message.includes('too many requests')
+}
+
+function isNetworkError(error) {
+  const message = String(error?.message ?? error ?? '').toLowerCase()
+  return message.includes('failed to fetch')
+    || message.includes('network')
+    || message.includes('load failed')
+}
+
+function isExistingAccountError(error) {
+  const message = String(error?.message ?? '').toLowerCase()
+  const code = String(error?.code ?? '').toLowerCase()
+  return code.includes('user_already_exists')
+    || code.includes('user_already_registered')
+    || code.includes('email_exists')
+    || message.includes('already registered')
+    || message.includes('user already exists')
+}
+
+function isEmailDeliveryError(error) {
+  const message = String(error?.message ?? '').toLowerCase()
+  const code = String(error?.code ?? '').toLowerCase()
+  return code.includes('email_provider')
+    || message.includes('error sending confirmation email')
+    || message.includes('failed to send confirmation email')
+    || message.includes('email delivery')
+    || message.includes('smtp')
+}
+
 function authErrorMessage(error) {
   const message = String(error?.message ?? error ?? '').toLowerCase()
 
+  if (isRateLimitError(error)) {
+    return 'Շատ հարցումներ են կատարվել։ Մի փոքր անց փորձիր կրկին։'
+  }
+  if (isNetworkError(error)) {
+    return 'Կապը չհաջողվեց։ Ստուգիր ինտերնետային կապդ և փորձիր կրկին։'
+  }
   if (message.includes('invalid login credentials') || message.includes('invalid_credentials')) {
     return 'Էլեկտրոնային հասցեն կամ գաղտնաբառը սխալ է։'
   }
   if (message.includes('email not confirmed')) {
     return 'Մուտք գործելուց առաջ հաստատիր էլեկտրոնային հասցեդ։ Ստորև կարող ես նորից ուղարկել հաստատման նամակը։'
   }
-  if (message.includes('already registered') || message.includes('user already exists')) {
-    return 'Գրանցումը չհաջողվեց։ Եթե արդեն հաշիվ ունես, փորձիր մուտք գործել կամ վերականգնել գաղտնաբառը։'
-  }
   if (message.includes('password') && (message.includes('weak') || message.includes('characters') || message.includes('length'))) {
     return 'Գաղտնաբառը չի համապատասխանում անվտանգության պահանջներին։ Ընտրիր ավելի երկար գաղտնաբառ։'
   }
-  if (message.includes('rate limit') || message.includes('too many requests')) {
-    return 'Շատ հարցումներ են կատարվել։ Մի փոքր անց փորձիր կրկին։'
-  }
-  if (message.includes('failed to fetch') || message.includes('network')) {
-    return 'Կապը չհաջողվեց։ Ստուգիր ինտերնետային կապդ և փորձիր կրկին։'
+  if (isEmailDeliveryError(error)) {
+    return 'Հաստատման նամակն ուղարկել չհաջողվեց։ Փորձիր ավելի ուշ, կամ եթե արդեն հաշիվ ունես՝ մուտք գործիր կամ վերականգնիր գաղտնաբառը։'
   }
   if (message.includes('vite_supabase_') || message.includes('supabase-ի կարգավորումները')) {
     return 'Հարթակի Supabase կարգավորումները դեռ հասանելի չեն։'
   }
   return 'Գործողությունը չհաջողվեց։ Փորձիր կրկին։'
+}
+
+function transientResendErrorMessage(error) {
+  // Keep account-dependent Auth responses on the same generic status path.
+  if (isRateLimitError(error) || isNetworkError(error)) {
+    return authErrorMessage(error)
+  }
+  return ''
 }
 
 function validateEmail(email) {
@@ -162,11 +210,19 @@ function LoginPage() {
   async function handleResend() {
     setError('')
     setStatus('')
+    const resendEmailError = validateEmail(email)
+    setEmailError(resendEmailError)
+    if (resendEmailError) return
+
     setResending(true)
     try {
       const { error: resendError } = await resendConfirmation(email.trim())
-      if (resendError) throw resendError
-      setStatus('Եթե հասցեն գրանցված է և սպասում է հաստատման, նոր նամակ կուղարկվի։')
+      const requestErrorMessage = transientResendErrorMessage(resendError)
+      if (requestErrorMessage) {
+        setError(requestErrorMessage)
+        return
+      }
+      setStatus(resendResultMessage)
     } catch (requestError) {
       setError(authErrorMessage(requestError))
     } finally {
@@ -190,6 +246,8 @@ function LoginPage() {
           onChange={(event) => {
             setEmail(event.target.value)
             setEmailError('')
+            setCanResend(false)
+            setStatus('')
           }}
           autoComplete="email"
           maxLength={254}
@@ -284,19 +342,44 @@ function RegisterPage() {
         fullName: cleanName,
         registrationType,
       })
+
+      const noIdentities = Array.isArray(data?.user?.identities)
+        && data.user.identities.length === 0
+
+      if (isRateLimitError(signUpError)) {
+        setError(authErrorMessage(signUpError))
+        return
+      }
+
+      if (
+        noIdentities
+        || isExistingAccountError(signUpError)
+        || isEmailDeliveryError(signUpError)
+      ) {
+        setRegisteredCoach(registrationType === 'coach')
+        setAwaitingConfirmation(true)
+        setStatus(signupPendingMessage)
+        return
+      }
+
       if (signUpError) {
         setError(authErrorMessage(signUpError))
         return
       }
+
+      if (!data?.user) {
+        setError('Գրանցման պատասխանը ստանալ չհաջողվեց։ Փորձիր կրկին։')
+        return
+      }
+
       setRegisteredCoach(registrationType === 'coach')
-      setAwaitingConfirmation(!data.session)
-      setStatus(data.session
-        ? registrationType === 'coach'
-          ? 'Հաշիվը ստեղծվել է։ Մարզչական հայտը կստեղծվի և կմնա ադմինիստրատորի հաստատման սպասման մեջ։'
-          : 'Հաշիվը հաջողությամբ ստեղծվել է։'
+      const awaitingEmailConfirmation = !data.session
+      setAwaitingConfirmation(awaitingEmailConfirmation)
+      setStatus(awaitingEmailConfirmation
+        ? signupPendingMessage
         : registrationType === 'coach'
-          ? 'Հաստատիր էլեկտրոնային հասցեդ։ Առաջին մուտքի ընթացքում կստեղծվի մարզչական՝ ադմինիստրատորի հաստատման սպասող հայտ։'
-          : 'Հաստատման հրահանգների համար ստուգիր էլեկտրոնային փոստդ։')
+          ? 'Հաշիվը ստեղծվել է։ Մարզչական հայտը կստեղծվի և կմնա ադմինիստրատորի հաստատման սպասման մեջ։'
+          : 'Հաշիվը հաջողությամբ ստեղծվել է։')
     } catch (requestError) {
       setError(authErrorMessage(requestError))
     } finally {
@@ -307,11 +390,21 @@ function RegisterPage() {
   async function handleResend() {
     setError('')
     setStatus('')
+    const resendEmailError = validateEmail(email)
+    if (resendEmailError) {
+      setError(resendEmailError)
+      return
+    }
+
     setResending(true)
     try {
       const { error: resendError } = await resendConfirmation(email.trim())
-      if (resendError) throw resendError
-      setStatus('Եթե հասցեն սպասում է հաստատման, նոր հաստատման նամակ կուղարկվի։')
+      const requestErrorMessage = transientResendErrorMessage(resendError)
+      if (requestErrorMessage) {
+        setError(requestErrorMessage)
+        return
+      }
+      setStatus(resendResultMessage)
     } catch (requestError) {
       setError(authErrorMessage(requestError))
     } finally {
@@ -322,10 +415,10 @@ function RegisterPage() {
   return (
     <AuthCard
       eyebrow="ՄԻԱՑԻՐ ՀԱՐԹԱԿԻՆ"
-      title={status ? 'Գրանցման ընթացքը' : 'Ստեղծիր հաշիվ'}
-      description={status ? '' : 'Գրանցվիր որպես սովորող կամ ներկայացրու մարզչական հայտ։'}
+      title={status || awaitingConfirmation ? 'Գրանցման ընթացքը' : 'Ստեղծիր հաշիվ'}
+      description={status || awaitingConfirmation ? '' : 'Գրանցվիր որպես սովորող կամ ներկայացրու մարզչական հայտ։'}
     >
-      {status ? (
+      {status || awaitingConfirmation ? (
         <div className="auth-confirmation">
           <Feedback error={error} status={status} />
           {registeredCoach && !awaitingConfirmation && (profileLoading || coachApplicationLoading || !role) && (
