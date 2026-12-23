@@ -27,6 +27,8 @@ import './App.css'
 
 const CoachProfilePage = lazy(() => import('./pages/CoachProfile'))
 const AuthPage = lazy(() => import('./pages/AuthPage'))
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboard'))
+const CoachDashboardPage = lazy(() => import('./pages/CoachDashboard'))
 const navLinks = [
   { label: 'Գլխավոր', href: '/' },
   { label: 'Մարզիչներ', href: '/#coaches' },
@@ -57,7 +59,7 @@ function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [signOutError, setSignOutError] = useState('')
   const location = useLocation()
-  const { user, signOut, profileError, coachApplicationError, retryCoachApplication } = useAuth()
+  const { user, role, signOut, profileError, coachApplicationError, retryCoachApplication } = useAuth()
   useEffect(() => {
     if (!menuOpen) return undefined
     const closeOnEscape = (event) => {
@@ -122,9 +124,11 @@ function Navbar() {
           </Link>
           <div className="nav-auth">
             {user ? (
-              <button className="nav-auth-action" type="button" onClick={handleSignOut}>
-                Դուրս գալ
-              </button>
+              <>
+                {role === 'admin' && <Link className="nav-auth-action" to="/admin/dashboard">Ադմինի վահանակ</Link>}
+                {role === 'coach' && <Link className="nav-auth-action" to="/coach/dashboard">Մարզչի վահանակ</Link>}
+                <button className="nav-auth-action" type="button" onClick={handleSignOut}>Դուրս գալ</button>
+              </>
             ) : (
               <>
                 <Link className="nav-auth-action" to="/login" onClick={() => setMenuOpen(false)}>Մուտք</Link>
@@ -658,6 +662,13 @@ export default function App() {
       '/register': 'Գրանցվել | Շախմատիստ',
       '/forgot-password': 'Գաղտնաբառի վերականգնում | Շախմատիստ',
       '/reset-password': 'Նոր գաղտնաբառ | Շախմատիստ',
+      '/admin/dashboard': 'Կառավարման կենտրոն | Շախմատիստ',
+      '/admin/coaches': 'Մարզիչների կառավարում | Շախմատիստ',
+      '/admin/packages': 'Փաթեթների կառավարում | Շախմատիստ',
+      '/admin/users': 'Օգտատերերի կառավարում | Շախմատիստ',
+      '/coach/dashboard': 'Մարզչի վահանակ | Շախմատիստ',
+      '/coach/profile': 'Իմ մարզչական պրոֆիլը | Շախմատիստ',
+      '/coach/packages': 'Իմ փաթեթները | Շախմատիստ',
     }
     document.title = authTitles[location.pathname]
       || (location.pathname === '/coaches'
@@ -678,11 +689,12 @@ export default function App() {
               : 'Գտիր քո շախմատային մարզչին․ համեմատի՛ր հաստատված մասնագետների պրոֆիլներն ու ուսուցման փաթեթները։'
     }
   }, [location.pathname])
+  const isDashboardRoute = location.pathname.startsWith('/admin/') || location.pathname.startsWith('/coach/')
   return (
     <>
       <ScrollManager />
-      <Navbar key={`${location.pathname}${location.hash}`} />
-      <DirectoryNotice />
+      {!isDashboardRoute && <Navbar key={`${location.pathname}${location.hash}`} />}
+      {!isDashboardRoute && <DirectoryNotice />}
       <Suspense fallback={<main className="route-loading" role="status">Էջը բեռնվում է…</main>}>
         <Routes location={location}>
           <Route path="/" element={<HomePage />} />
@@ -692,10 +704,17 @@ export default function App() {
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route path="/forgot-password" element={<AuthPage mode="forgot-password" />} />
           <Route path="/reset-password" element={<AuthPage mode="reset-password" />} />
+          <Route path="/admin/dashboard" element={<AdminDashboardPage section="dashboard" />} />
+          <Route path="/admin/coaches" element={<AdminDashboardPage section="coaches" />} />
+          <Route path="/admin/packages" element={<AdminDashboardPage section="packages" />} />
+          <Route path="/admin/users" element={<AdminDashboardPage section="users" />} />
+          <Route path="/coach/dashboard" element={<CoachDashboardPage section="dashboard" />} />
+          <Route path="/coach/profile" element={<CoachDashboardPage section="profile" />} />
+          <Route path="/coach/packages" element={<CoachDashboardPage section="packages" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-      <Footer />
+      {!isDashboardRoute && <Footer />}
     </>
   )
 }

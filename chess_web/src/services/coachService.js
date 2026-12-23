@@ -74,6 +74,7 @@ function toPackageRecord(data) {
     ...(Object.hasOwn(data, 'lessonsCount') && { lessons_count: data.lessonsCount }),
     ...(Object.hasOwn(data, 'includedServices') && { included_services: data.includedServices }),
     ...(Object.hasOwn(data, 'trainingFormat') && { training_format: data.trainingFormat }),
+    ...(Object.hasOwn(data, 'isActive') && { is_active: data.isActive }),
   }
 }
 
